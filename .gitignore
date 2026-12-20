@@ -2,10 +2,10 @@
 node_modules/
 package-lock.json
 
-# Environment variables (NEVER commit these)
+# Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs
 logs/
@@ -32,10 +32,7 @@ coverage/
 Thumbs.db
 ehthumbs.db
 
-# Claude files
-.claude/
-
-# Sensitive documents (company profiles, contracts, etc.)
+# Local static uploads
 public/docs/
 
 # Temporary files
