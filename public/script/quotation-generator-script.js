@@ -1,11 +1,7 @@
-// ============================================================================
 // PINTOREX QUOTATION GENERATOR
 // Comprehensive document generation system with professional PDF output
-// ============================================================================
 
-// ============================================================================
 // CENTRALIZED COLOR SCHEME (Matching website branding)
-// ============================================================================
 
 const Colors = {
     primary: [249, 115, 22],      // #F97316 - Orange
@@ -21,9 +17,7 @@ const Colors = {
     border: [209, 213, 219]       // #D1D5DB
 };
 
-// ============================================================================
 // PROFESSIONAL COLOR THEMES (Multi-Company Support)
-// ============================================================================
 
 const COLOR_THEMES = {
     'pintorex-orange': {
@@ -84,9 +78,7 @@ const COLOR_THEMES = {
     }
 };
 
-// ============================================================================
 // COMPANY MANAGER (Multi-Company Profile System)
-// ============================================================================
 
 const DEFAULT_COMPANY = {
     id: 'pintorex',
@@ -207,7 +199,7 @@ const CompanyManager = {
                 updated_at: new Date().toISOString()
             }, { onConflict: 'id' });
             if (error) {
-                console.warn('Company sync failed — queued for retry:', error);
+                console.warn('Company sync failed: queued for retry:', error);
                 SyncQueue.push('company_profiles', 'upsert', {
                     id: company.id, name: company.name || '',
                     short_name: company.shortName || null, descriptor: company.descriptor || null,
@@ -220,7 +212,7 @@ const CompanyManager = {
                 });
             }
         } catch (e) {
-            console.warn('Company sync error — queued for retry:', e);
+            console.warn('Company sync error: queued for retry:', e);
             SyncQueue.push('company_profiles', 'upsert', { id: company.id, updated_at: new Date().toISOString() });
         }
     },
@@ -365,9 +357,7 @@ const CompanyManager = {
     }
 };
 
-// ============================================================================
 // SUPABASE CLIENT CONFIGURATION (Document Verification)
-// ============================================================================
 
 const SUPABASE_URL = 'https://qjqgfbwirphnrbnvsbar.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqcWdmYndpcnBobnJibnZzYmFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk3NzQ0MjYsImV4cCI6MjA4NTM1MDQyNn0.WM2V0PlIpQAVzVSva9twFHPTNnrbgRKK-tQ3bPTPk_0';
@@ -381,15 +371,13 @@ try {
     console.warn('Supabase client not available:', e);
 }
 
-// ============================================================================
-// SAFE LOCALSTORAGE SETTER — guards against QuotaExceededError
-// ============================================================================
+// SAFE LOCALSTORAGE SETTER: guards against QuotaExceededError
 function safeSet(key, value) {
     try {
         localStorage.setItem(key, value);
     } catch (e) {
         if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
-            console.warn('[Storage] Quota exceeded — cannot persist key:', key);
+            console.warn('[Storage] Quota exceeded: cannot persist key:', key);
             // Defer toast until Toast is initialised (this may be called early)
             setTimeout(() => {
                 if (typeof Toast !== 'undefined') {
@@ -400,9 +388,7 @@ function safeSet(key, value) {
     }
 }
 
-// ============================================================================
-// SYNC QUEUE — retry failed Supabase writes when back online
-// ============================================================================
+// SYNC QUEUE: retry failed Supabase writes when back online
 const SyncQueue = {
     KEY: 'pintorex_sync_queue',
     _get() { try { return JSON.parse(localStorage.getItem(this.KEY)) || []; } catch { return []; } },
@@ -494,13 +480,11 @@ function generateContentHash(docType, docNumber, clientName, amount) {
     return Math.abs(hash).toString(36).toUpperCase().padStart(8, '0');
 }
 
-// ============================================================================
 // SAVE FOLDER MANAGER
 // Lets the user pick a parent location (e.g. Desktop) once. A "pintorex_docs"
 // sub-folder is created there automatically. The directory handle is stored in
 // IndexedDB so it persists across sessions. On each new session the browser
 // asks the user to re-grant write permission (a security requirement).
-// ============================================================================
 
 const SaveFolderManager = {
     DB_NAME: 'pintorex_fs',
@@ -611,12 +595,10 @@ const SaveFolderManager = {
     }
 };
 
-// ============================================================================
 // PDF BATCH COLLECTOR
 // When "Generate All" is used, documents are collected into a batch instead
 // of being saved one-by-one. After generation completes, the batch is either
 // written to the pintorex_docs folder or bundled into a single ZIP download.
-// ============================================================================
 
 const PdfBatch = {
     active: false,
@@ -645,7 +627,7 @@ const PdfBatch = {
                     return;
                 }
             } catch (e) {
-                // Permission denied or stale handle – fall through
+                // Permission denied or stale handle - fall through
             }
         }
 
@@ -690,12 +672,10 @@ const PdfBatch = {
     }
 };
 
-// ============================================================================
 // PDF SAVE HELPER
 // Single-document save: writes to pintorex_docs folder if configured,
 // otherwise uses the standard browser download. During a batch (Generate All)
 // the blob is collected instead of saved immediately.
-// ============================================================================
 
 async function savePDFDocument(doc, filename) {
     const blob = doc.output('blob');
@@ -721,16 +701,12 @@ async function savePDFDocument(doc, filename) {
     doc.save(filename);
 }
 
-// ============================================================================
 // LOGO DATA (Base64 encoded for PDF embedding)
-// ============================================================================
 
 let logoDataUrl = null;
 let logoAspectRatio = 1;
 
-// ============================================================================
 // LOGO PROCESSOR - Resize, compress, and remove background from logos
-// ============================================================================
 
 const LogoProcessor = {
     MAX_SIZE: 2 * 1024 * 1024, // 2MB upload limit
@@ -768,7 +744,7 @@ const LogoProcessor = {
                 canvas.width = w;
                 canvas.height = h;
                 const ctx = canvas.getContext('2d');
-                // Preserve transparency — do NOT fill a white background
+                // Preserve transparency: do NOT fill a white background
                 ctx.clearRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
                 // Always use PNG to preserve transparency
@@ -952,9 +928,7 @@ async function loadDefaultLogo() {
     });
 }
 
-// ============================================================================
 // SESSION MANAGEMENT
-// ============================================================================
 
 const SessionManager = {
     SESSION_KEY: 'pintorex_session',
@@ -999,9 +973,7 @@ const SessionManager = {
     }
 };
 
-// ============================================================================
 // OFFLINE AUTHENTICATION (PWA Support - Option A: Cached Session)
-// ============================================================================
 
 const OfflineAuth = {
     TOKEN_KEY: 'pintorex_offline_token',
@@ -1065,9 +1037,7 @@ const OfflineAuth = {
     }
 };
 
-// ============================================================================
 // FORM DATA PERSISTENCE
-// ============================================================================
 
 const FormPersistence = {
     FORM_KEY: 'pintorex_form_data',
@@ -1097,9 +1067,7 @@ const FormPersistence = {
     }
 };
 
-// ============================================================================
 // CLIENT HISTORY MANAGEMENT
-// ============================================================================
 
 const ClientHistory = {
     HISTORY_KEY: 'pintorex_client_history',
@@ -1138,11 +1106,11 @@ const ClientHistory = {
         try {
             const { error } = await supabaseClient.from('client_history').upsert(payload, { onConflict: 'name' });
             if (error) {
-                console.warn('Client history sync failed — queued for retry:', error);
+                console.warn('Client history sync failed: queued for retry:', error);
                 SyncQueue.push('client_history', 'upsert', payload);
             }
         } catch (e) {
-            console.warn('Client history sync error — queued for retry:', e);
+            console.warn('Client history sync error: queued for retry:', e);
             SyncQueue.push('client_history', 'upsert', payload);
         }
     },
@@ -1182,9 +1150,7 @@ const ClientHistory = {
     }
 };
 
-// ============================================================================
 // DOCUMENT REGISTRY & NUMBERING SYSTEM
-// ============================================================================
 
 const DocumentRegistry = {
     _forceNumber: null,
@@ -1284,11 +1250,11 @@ const DocumentRegistry = {
         try {
             const { error } = await supabaseClient.from('document_history').upsert(payload, { onConflict: 'number' });
             if (error) {
-                console.warn('Document history sync failed — queued for retry:', error);
+                console.warn('Document history sync failed: queued for retry:', error);
                 SyncQueue.push('document_history', 'upsert', payload);
             }
         } catch (e) {
-            console.warn('Document history sync error — queued for retry:', e);
+            console.warn('Document history sync error: queued for retry:', e);
             SyncQueue.push('document_history', 'upsert', payload);
         }
     },
@@ -1348,9 +1314,7 @@ const DocumentRegistry = {
     }
 };
 
-// ============================================================================
 // DOCUMENT HISTORY PANEL
-// ============================================================================
 
 const DocumentHistoryPanel = {
     TYPE_COLORS: {
@@ -1505,7 +1469,7 @@ const DocumentHistoryPanel = {
             filterSelect.addEventListener('change', (e) => this.render(e.target.value));
         }
 
-        // === ONE-TIME FLUSH BUTTON — DELETE THIS BLOCK AFTER USE ===
+        // === ONE-TIME FLUSH BUTTON: DELETE THIS BLOCK AFTER USE ===
         this._addFlushButton();
     },
 
@@ -1529,7 +1493,7 @@ const DocumentHistoryPanel = {
                 const names = await caches.keys();
                 await Promise.all(names.map(n => caches.delete(n)));
             } catch (e) { /* ok */ }
-            btn.textContent = 'Done — All data flushed';
+            btn.textContent = 'Done: All data flushed';
             btn.style.background = '#16a34a';
             setTimeout(() => {
                 btn.remove();
@@ -1542,9 +1506,7 @@ const DocumentHistoryPanel = {
     // === END ONE-TIME FLUSH BUTTON ===
 };
 
-// ============================================================================
 // SETTINGS MANAGEMENT
-// ============================================================================
 
 const SettingsManager = {
     init() {
@@ -1592,9 +1554,7 @@ const SettingsManager = {
     }
 };
 
-// ============================================================================
 // TOAST NOTIFICATION SYSTEM
-// ============================================================================
 
 const Toast = {
     show(message, type = 'info', duration = 3000) {
@@ -1609,9 +1569,7 @@ const Toast = {
     info(message) { this.show(message, 'info'); }
 };
 
-// ============================================================================
 // PROGRESS OVERLAY
-// ============================================================================
 
 const ProgressOverlay = {
     overlay: null,
@@ -1656,9 +1614,7 @@ const ProgressOverlay = {
     }
 };
 
-// ============================================================================
 // MODAL UI SYSTEM
-// ============================================================================
 
 const ModalUI = {
     createModal(title, subtitle, content, buttonConfigs) {
@@ -1948,7 +1904,7 @@ const ModalUI = {
                         Save Folder
                     </h3>
                     <p style="font-size: 0.8rem; color: #6B7280; margin-bottom: 10px;">
-                        Pick a location (e.g. Desktop) and a <strong>pintorex_docs</strong> folder will be created there. All documents — single or batch — are saved into it automatically with no download prompts.
+                        Pick a location (e.g. Desktop) and a <strong>pintorex_docs</strong> folder will be created there. All documents: single or batch: are saved into it automatically with no download prompts.
                     </p>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <div id="saveFolderStatus" style="flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.875rem; color: ${displayName ? '#059669' : '#6B7280'}; background: ${displayName ? '#ECFDF5' : '#F9FAFB'}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -2423,9 +2379,7 @@ const ModalUI = {
     }
 };
 
-// ============================================================================
 // UTILITY FUNCTIONS
-// ============================================================================
 
 function getDocFilename(docType, docNumber) {
     const safeName = CompanyManager.getActive().shortName.replace(/[^A-Za-z0-9]/g, '');
@@ -2489,9 +2443,7 @@ function calculateTotals(data) {
     };
 }
 
-// ============================================================================
 // MATERIAL ROW FUNCTIONS
-// ============================================================================
 
 let materialRowId = 0;
 
@@ -2723,9 +2675,7 @@ function gatherMaterialsData() {
     return materials;
 }
 
-// ============================================================================
 // FORM PERSISTENCE (DEBOUNCED)
-// ============================================================================
 
 let saveTimeout = null;
 
@@ -2801,9 +2751,7 @@ function restoreFormData() {
     Toast.info('Previous form data restored');
 }
 
-// ============================================================================
 // VALIDATION
-// ============================================================================
 
 function validateFormData(data, showMessages = true) {
     const errors = [];
@@ -2850,13 +2798,11 @@ function clearValidationErrors() {
     if (container) container.innerHTML = '';
 }
 
-// ============================================================================
 // SMART SPACING ENGINE FOR PDFs
 // Centralized layout system that intelligently distributes content across pages.
 // Measures all content upfront, computes optimal gaps and page breaks, then
 // renders with adaptive spacing. Ensures no excessive whitespace, no content
 // collisions, and professional appearance across all document types.
-// ============================================================================
 
 const SmartSpacing = {
     HEADER_END_Y: 45,
@@ -2998,9 +2944,7 @@ const SmartSpacing = {
     }
 };
 
-// ============================================================================
 // PROFESSIONAL LETTERHEAD HEADER & FOOTER
-// ============================================================================
 
 function addProfessionalHeader(doc, documentType = '') {
     const pageWidth = doc.internal.pageSize.width;
@@ -3114,9 +3058,7 @@ function generateVerificationCode(docType, docNumber) {
     return `${prefix}-${docType.substring(0, 3).toUpperCase()}-${timestamp}-${random}`;
 }
 
-// ============================================================================
 // PROFESSIONAL CIRCULAR COMPANY SEAL WITH ENCODED VERIFICATION
-// ============================================================================
 
 function drawCompanySeal(doc, x, y, radius, verificationData) {
     const company = CompanyManager.getActive();
@@ -3142,7 +3084,7 @@ function drawCompanySeal(doc, x, y, radius, verificationData) {
             doc.setGState(new doc.GState({ opacity: 0.15, 'stroke-opacity': 0.15 }));
             gStateApplied = true;
         } catch (e) {
-            // GState not supported — seal draws normally
+            // GState not supported: seal draws normally
         }
     }
 
@@ -3199,7 +3141,7 @@ function drawCompanySeal(doc, x, y, radius, verificationData) {
 
     // ===== 3. ENCODED DOT RING (Document Verification Pattern) =====
     // 36 dots encode the hash as a unique binary fingerprint per document.
-    // Large dot = 1 bit, small dot = 0 bit — serves as a visual authenticity marker.
+    // Large dot = 1 bit, small dot = 0 bit: serves as a visual authenticity marker.
     const numDots = 36;
     for (let i = 0; i < numDots; i++) {
         const bit = (hashNum >> (i % 32)) & 1;
@@ -3278,7 +3220,7 @@ function drawCompanySeal(doc, x, y, radius, verificationData) {
         const qrSize = innerR * 1.25;
         doc.addImage(qrDataUrl, 'GIF', x - qrSize / 2, y - qrSize / 2, qrSize, qrSize);
     } catch (e) {
-        // QR generation failed — show minimal fallback
+        // QR generation failed: show minimal fallback
         doc.setFont("helvetica", "bold");
         doc.setFontSize(5);
         doc.setTextColor(...Colors.primary);
@@ -3291,9 +3233,7 @@ function drawCompanySeal(doc, x, y, radius, verificationData) {
     }
 }
 
-// ============================================================================
 // SMART SEAL + QR PLACEMENT ENGINE
-// ============================================================================
 
 function generateDocumentUUID(docType, docNumber) {
     const input = `${docType}-${docNumber}-${Date.now()}`;
@@ -3351,9 +3291,7 @@ function placeSealAndQR(doc, contentEndY, sealData, options) {
     drawCompanySeal(doc, sealCenterX, sealCenterY, sealRadius, sealData);
 }
 
-// ============================================================================
 // BUTTON LOADING STATE
-// ============================================================================
 
 function setButtonLoading(buttonId, loading) {
     const btn = document.getElementById(buttonId);
@@ -3373,9 +3311,7 @@ function setButtonLoading(buttonId, loading) {
     }
 }
 
-// ============================================================================
 // CHARACTER COUNT
-// ============================================================================
 
 function updateCharCount() {
     const textarea = document.getElementById('projectDescription');
@@ -3385,9 +3321,7 @@ function updateCharCount() {
     }
 }
 
-// ============================================================================
 // LABOR TYPE HANDLING
-// ============================================================================
 
 function handleLaborTypeChange() {
     const laborTypeSelect = document.getElementById('laborType');
@@ -3405,9 +3339,7 @@ function handleLaborTypeChange() {
     }
 }
 
-// ============================================================================
 // CLIENT HISTORY DROPDOWN
-// ============================================================================
 
 function setupClientHistory() {
     const clientInput = document.getElementById('clientName');
@@ -3456,9 +3388,7 @@ function setupClientHistory() {
     });
 }
 
-// ============================================================================
 // MAIN INITIALIZATION
-// ============================================================================
 
 document.addEventListener('DOMContentLoaded', async function() {
     // Initialize systems (local/sync)
@@ -3469,7 +3399,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Load logo for PDFs
     await loadLogoForPDF();
 
-    // Background Supabase sync (non-blocking — runs after page is ready)
+    // Background Supabase sync (non-blocking: runs after page is ready)
     Promise.all([
         CompanyManager.syncFromSupabase(),
         DocumentRegistry.loadFromSupabase(),
@@ -3526,7 +3456,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         historyButton.style.display = 'flex';
         restoreFormData();
     } else if (OfflineAuth.hasValidToken()) {
-        // Valid offline token exists — auto-login (works both online and offline)
+        // Valid offline token exists: auto-login (works both online and offline)
         SessionManager.createSession();
         loginSection.classList.add('hidden');
         quotationSection.classList.remove('hidden');
@@ -3867,7 +3797,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             { name: 'Purchase Order', fn: () => generateLPO(data, lpoDetails) }
         ];
 
-        // Start batch mode – PDFs are collected instead of saved individually
+        // Start batch mode - PDFs are collected instead of saved individually
         PdfBatch.start();
 
         let completed = 0;
@@ -3905,9 +3835,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.addEventListener('keypress', () => SessionManager.extendSession());
 });
 
-// ============================================================================
 // DOCUMENT GENERATORS
-// ============================================================================
 
 // 1. QUOTATION
 async function generateProfessionalQuotation(data) {

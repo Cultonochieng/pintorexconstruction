@@ -1,7 +1,5 @@
-// ============================================================================
 // PINTOREX CONSTRUCTION - MAIN SCRIPT
 // Secure, accessible, and performant
-// ============================================================================
 
 // Initialize AOS (Animate on Scroll)
 AOS.init({
@@ -10,9 +8,7 @@ AOS.init({
     offset: 100
 });
 
-// ============================================================================
 // DYNAMIC COPYRIGHT YEAR
-// ============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
     const yearElement = document.getElementById('currentYear');
@@ -21,9 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// ============================================================================
 // TOAST NOTIFICATION SYSTEM
-// ============================================================================
 
 const Toast = {
     show(message, type = 'info', duration = 3000) {
@@ -43,9 +37,7 @@ const Toast = {
     info(message) { this.show(message, 'info'); }
 };
 
-// ============================================================================
 // THEME TOGGLE
-// ============================================================================
 
 const themeToggle = document.getElementById('themeToggle');
 const html = document.documentElement;
@@ -81,9 +73,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e)
     setTheme(e.matches ? 'dark' : 'light');
 });
 
-// ============================================================================
 // MOBILE MENU
-// ============================================================================
 
 const mobileMenuButton = document.getElementById('mobile-menu-button');
 const mobileMenu = document.getElementById('mobile-menu');
@@ -127,9 +117,7 @@ if (mobileMenuButton && mobileMenu) {
     });
 }
 
-// ============================================================================
 // SMOOTH SCROLLING
-// ============================================================================
 
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
@@ -144,9 +132,7 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     });
 });
 
-// ============================================================================
 // HERO CAROUSEL - RELIABLE IMAGE LOADING
-// ============================================================================
 
 const carouselConfig = {
     imagePrefix: 'images/',
@@ -290,9 +276,7 @@ if (nextButton) {
 // Start carousel when DOM is ready
 document.addEventListener('DOMContentLoaded', initializeCarousel);
 
-// ============================================================================
 // MAP INITIALIZATION
-// ============================================================================
 
 let map = null;
 
@@ -370,9 +354,7 @@ window.addEventListener('resize', () => {
     }
 });
 
-// ============================================================================
 // BACK TO TOP BUTTON
-// ============================================================================
 
 const backToTopButton = document.getElementById('backToTop');
 
@@ -390,9 +372,7 @@ if (backToTopButton) {
     });
 }
 
-// ============================================================================
 // QUOTE FORM SUBMISSION
-// ============================================================================
 
 const quoteForm = document.getElementById('quoteForm');
 
@@ -431,9 +411,7 @@ if (quoteForm) {
     });
 }
 
-// ============================================================================
 // PASSWORD PROTECTED PDF DOWNLOAD - SERVER-SIDE AUTHENTICATION
-// ============================================================================
 
 const downloadBtn = document.getElementById('downloadBtn');
 const passwordModal = document.getElementById('passwordModal');
@@ -548,9 +526,7 @@ if (downloadBtn && passwordModal) {
     });
 }
 
-// ============================================================================
 // TESTIMONIALS CAROUSEL
-// ============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
     const carousel = document.querySelector('.testimonials-carousel');
@@ -597,9 +573,7 @@ if (testimonialPrev && testimonialNext && testimonialsCarousel) {
     });
 }
 
-// ============================================================================
 // ACCESSIBILITY ENHANCEMENTS
-// ============================================================================
 
 // Focus trap for modals
 function trapFocus(element) {

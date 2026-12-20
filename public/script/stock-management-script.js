@@ -1,22 +1,16 @@
-// ============================================================================
 // PINTOREX STOCK MANAGEMENT SYSTEM
 // Smart inventory management for Hardware Store & Club/Bar
 // Auto-calculations, low stock alerts, and PDF reports
-// ============================================================================
 
 'use strict';
 
-// ============================================================================
 // STORAGE KEYS (offline fallback)
-// ============================================================================
 const STOCK_KEY = { hardware: 'pintorex_stock_hardware', club: 'pintorex_stock_club' };
 const TX_KEY = { hardware: 'pintorex_transactions_hardware', club: 'pintorex_transactions_club' };
 const SESSION_KEY = 'pintorex_session';
 const OFFLINE_TOKEN_KEY = 'pintorex_offline_token';
 
-// ============================================================================
 // SUPABASE CLIENT
-// ============================================================================
 const SUPABASE_URL = 'https://qjqgfbwirphnrbnvsbar.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqcWdmYndpcnBobnJibnZzYmFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk3NzQ0MjYsImV4cCI6MjA4NTM1MDQyNn0.WM2V0PlIpQAVzVSva9twFHPTNnrbgRKK-tQ3bPTPk_0';
 let sbClient = null;
@@ -34,7 +28,7 @@ function genUUID() {
     });
 }
 
-// Safe localStorage setter — guards against QuotaExceededError
+// Safe localStorage setter: guards against QuotaExceededError
 function safeSet(key, value) {
     try { localStorage.setItem(key, value); } catch (e) {
         if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
@@ -44,7 +38,7 @@ function safeSet(key, value) {
     }
 }
 
-// Sync queue — retry failed Supabase writes when back online
+// Sync queue: retry failed Supabase writes when back online
 const SyncQueue = {
     KEY: 'pintorex_stock_sync_queue',
     _get() { try { return JSON.parse(localStorage.getItem(this.KEY)) || []; } catch { return []; } },
@@ -74,9 +68,7 @@ const SyncQueue = {
     }
 };
 
-// ============================================================================
 // CATEGORIES
-// ============================================================================
 const CATEGORIES = {
     hardware: [
         'Building Materials', 'Steel & Metal', 'Timber & Wood',
@@ -97,30 +89,24 @@ const BIZ_LABELS = {
     club: 'CLUB / BAR'
 };
 
-// ============================================================================
 // STATE
-// ============================================================================
 let currentBiz = 'hardware';
 let currentView = 'dashboard';
 
-// ============================================================================
 // UTILS
-// ============================================================================
 function fmtKES(n) {
     const num = parseFloat(n) || 0;
     return 'KES ' + num.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 function fmtNum(n) { return (parseFloat(n) || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 }); }
 function fmtDate(str) {
-    if (!str) return '—';
+    if (!str) return ' - ';
     try { return new Date(str).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' }); } catch { return str; }
 }
 function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
 function esc(str) { const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
 
-// ============================================================================
 // TOAST
-// ============================================================================
 const Toast = {
     show(msg, type = 'info', duration = 3500) {
         const el = document.getElementById('toast');
@@ -135,9 +121,7 @@ const Toast = {
     info: (m) => Toast.show(m, 'info')
 };
 
-// ============================================================================
 // AUTHENTICATION
-// ============================================================================
 const Auth = {
     isAuthenticated() {
         try {
@@ -170,9 +154,7 @@ const Auth = {
     }
 };
 
-// ============================================================================
 // DATA MANAGERS (Supabase + localStorage fallback)
-// ============================================================================
 const StockDB = {
     // In-memory cache: { hardware: [...], club: [...] }
     _items: { hardware: [], club: [] },
@@ -218,7 +200,7 @@ const StockDB = {
             const { error } = await sbClient.from('stock_items').insert(this._toDB(item, biz));
             if (error) throw error;
         } catch (e) {
-            console.warn('Stock add sync failed — queued:', e);
+            console.warn('Stock add sync failed: queued:', e);
             SyncQueue.push('stock_items', 'insert', this._toDB(item, biz));
         }
     },
@@ -238,7 +220,7 @@ const StockDB = {
             }).eq('id', item.id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Stock update sync failed — queued:', e);
+            console.warn('Stock update sync failed: queued:', e);
             SyncQueue.push('stock_items', 'update', { ...this._toDB(item, biz), updated_at: new Date().toISOString() });
         }
     },
@@ -256,7 +238,7 @@ const StockDB = {
             const { error } = await sbClient.from('stock_items').delete().eq('id', id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Stock delete sync failed — queued:', e);
+            console.warn('Stock delete sync failed: queued:', e);
             SyncQueue.push('stock_items', 'delete', id);
         }
     },
@@ -347,20 +329,20 @@ const TxDB = {
             const { error } = await sbClient.from('stock_transactions').insert(payload);
             if (error) {
                 if (error.code === '23503') {
-                    // FK not yet synced — retry once, then queue
+                    // FK not yet synced: retry once, then queue
                     await new Promise(r => setTimeout(r, 2000));
                     const { error: e2 } = await sbClient.from('stock_transactions').insert(payload);
                     if (e2) {
-                        console.warn('Transaction add retry failed — queued:', e2);
+                        console.warn('Transaction add retry failed: queued:', e2);
                         SyncQueue.push('stock_transactions', 'insert', payload);
                     }
                 } else {
-                    console.warn('Transaction add sync failed — queued:', error);
+                    console.warn('Transaction add sync failed: queued:', error);
                     SyncQueue.push('stock_transactions', 'insert', payload);
                 }
             }
         } catch (e) {
-            console.warn('Transaction add sync error — queued:', e);
+            console.warn('Transaction add sync error: queued:', e);
             SyncQueue.push('stock_transactions', 'insert', payload);
         }
     },
@@ -376,7 +358,7 @@ const TxDB = {
             const { error } = await sbClient.from('stock_transactions').delete().eq('id', id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Transaction delete sync failed — queued:', e);
+            console.warn('Transaction delete sync failed: queued:', e);
             SyncQueue.push('stock_transactions', 'delete', id);
         }
     },
@@ -399,9 +381,7 @@ const TxDB = {
     }
 };
 
-// ============================================================================
 // SMART CALCULATIONS
-// ============================================================================
 function calcMargin(cost, sell) {
     const c = parseFloat(cost) || 0;
     const s = parseFloat(sell) || 0;
@@ -426,9 +406,7 @@ function getStockStatus(item) {
     return 'ok';
 }
 
-// ============================================================================
 // BUSINESS SWITCH
-// ============================================================================
 function switchBusiness(biz) {
     currentBiz = biz;
     // Desktop sidebar buttons
@@ -444,9 +422,7 @@ function switchBusiness(biz) {
     refreshAll();
 }
 
-// ============================================================================
 // VIEW SWITCH
-// ============================================================================
 function switchView(view) {
     currentView = view;
     document.querySelectorAll('.sidebar-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
@@ -458,9 +434,7 @@ function switchView(view) {
     if (view === 'reports') renderReportsView();
 }
 
-// ============================================================================
 // POPULATE CATEGORY DROPDOWNS
-// ============================================================================
 function populateCategoryDropdowns() {
     const cats = CATEGORIES[currentBiz];
 
@@ -485,9 +459,7 @@ function populateCategoryDropdowns() {
     }
 }
 
-// ============================================================================
 // DASHBOARD
-// ============================================================================
 function renderDashboard() {
     const biz = currentBiz;
     const label = BIZ_LABELS[biz];
@@ -581,7 +553,7 @@ function renderDashRecentTx(txs, items) {
         const item = items.find(i => i.id === tx.itemId);
         const sign = (tx.type === 'Restock' || (tx.type === 'Adjustment' && tx.qtyChange > 0)) ? '+' : '-';
         return `<tr>
-            <td class="font-medium text-xs">${esc(item ? item.name : '—')}</td>
+            <td class="font-medium text-xs">${esc(item ? item.name : ' - ')}</td>
             <td><span class="badge ${typeBadge[tx.type] || 'badge-adj'}">${esc(tx.type)}</span></td>
             <td class="font-semibold ${tx.type === 'Restock' ? 'text-blue-600' : 'text-red-500'}">${sign}${fmtNum(Math.abs(tx.qtyChange))}</td>
             <td class="text-xs text-gray-400">${fmtDate(tx.date || tx.createdAt)}</td>
@@ -589,9 +561,7 @@ function renderDashRecentTx(txs, items) {
     }).join('');
 }
 
-// ============================================================================
 // INVENTORY TABLE
-// ============================================================================
 function renderInventoryTable() {
     const search = (document.getElementById('invSearch').value || '').toLowerCase();
     const catFilter = document.getElementById('filterCategory').value;
@@ -631,8 +601,8 @@ function renderInventoryTable() {
                 <div class="font-medium">${esc(item.name)}</div>
                 ${item.supplier ? `<div class="text-xs text-gray-400">📦 ${esc(item.supplier)}</div>` : ''}
             </td>
-            <td><span class="badge badge-cat">${esc(item.category || '—')}</span></td>
-            <td class="text-gray-500">${esc(item.unit || '—')}</td>
+            <td><span class="badge badge-cat">${esc(item.category || ' - ')}</span></td>
+            <td class="text-gray-500">${esc(item.unit || ' - ')}</td>
             <td>
                 <div class="font-bold ${status === 'out' ? 'text-red-600' : status === 'low' ? 'text-yellow-600' : 'text-green-700'}">${fmtNum(item.qty)}</div>
                 <div class="stock-bar"><div class="stock-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
@@ -657,9 +627,7 @@ function renderInventoryTable() {
     }).join('');
 }
 
-// ============================================================================
 // TRANSACTIONS TABLE
-// ============================================================================
 function renderTransactionsTable() {
     const typeFilter = document.getElementById('txTypeFilter').value;
     const dateFrom = document.getElementById('txDateFrom').value;
@@ -685,15 +653,15 @@ function renderTransactionsTable() {
         return `<tr>
             <td class="text-xs text-gray-500">${fmtDate(tx.date || tx.createdAt)}</td>
             <td>
-                <div class="font-medium">${esc(item ? item.name : '—')}</div>
+                <div class="font-medium">${esc(item ? item.name : ' - ')}</div>
                 <div class="text-xs text-gray-400">${esc(item ? item.sku : '')}</div>
             </td>
             <td><span class="badge ${typeBadge[tx.type] || 'badge-adj'}">${esc(tx.type)}</span></td>
             <td class="font-bold ${colorClass}">${sign}${fmtNum(Math.abs(tx.qtyChange))} ${esc(item ? item.unit : '')}</td>
-            <td>${tx.unitPrice ? fmtKES(tx.unitPrice) : '—'}</td>
-            <td>${tx.totalValue ? fmtKES(tx.totalValue) : '—'}</td>
+            <td>${tx.unitPrice ? fmtKES(tx.unitPrice) : ' - '}</td>
+            <td>${tx.totalValue ? fmtKES(tx.totalValue) : ' - '}</td>
             <td class="font-semibold">${fmtNum(tx.balanceAfter)} ${esc(item ? item.unit : '')}</td>
-            <td class="text-xs text-gray-500">${esc(tx.ref || '—')}</td>
+            <td class="text-xs text-gray-500">${esc(tx.ref || ' - ')}</td>
             <td>
                 <button onclick="confirmDeleteTx('${tx.id}')" class="btn btn-xs" style="background:#FEE2E2;color:#991B1B;border:none">Del</button>
             </td>
@@ -701,9 +669,7 @@ function renderTransactionsTable() {
     }).join('');
 }
 
-// ============================================================================
 // REPORTS VIEW
-// ============================================================================
 function renderReportsView() {
     document.getElementById('reportsTitle').textContent = `${BIZ_LABELS[currentBiz]} REPORTS`;
     populateCategoryDropdowns();
@@ -756,9 +722,7 @@ function renderProfitAnalysisTable() {
     </tr>`;
 }
 
-// ============================================================================
 // ITEM MODAL
-// ============================================================================
 function openItemModal(itemId = null) {
     document.getElementById('itemForm').reset();
     document.getElementById('itemModalTitle').textContent = itemId ? 'EDIT STOCK ITEM' : 'ADD STOCK ITEM';
@@ -800,8 +764,8 @@ function calcItemMargin() {
     const stockVal = calcStockValue(qty, cost);
     document.getElementById('itemMarginDisplay').value = cost > 0
         ? `${margin.toFixed(1)}% (profit: ${fmtKES(sell - cost)} per unit)`
-        : '—';
-    document.getElementById('itemValueDisplay').value = stockVal > 0 ? fmtKES(stockVal) : '—';
+        : ' - ';
+    document.getElementById('itemValueDisplay').value = stockVal > 0 ? fmtKES(stockVal) : ' - ';
 }
 
 document.getElementById('itemForm').addEventListener('submit', function(e) {
@@ -846,9 +810,7 @@ document.getElementById('itemForm').addEventListener('submit', function(e) {
     refreshAll();
 });
 
-// ============================================================================
 // TRANSACTION MODAL
-// ============================================================================
 function openTransactionModal(presetItemId = null) {
     document.getElementById('transactionForm').reset();
     document.querySelector('input[name="txType"][value="Restock"]').checked = true;
@@ -905,7 +867,7 @@ function calcTxTotal() {
     const qty = parseFloat(document.getElementById('txQty').value) || 0;
     const price = parseFloat(document.getElementById('txPrice').value) || 0;
     const total = qty * price;
-    document.getElementById('txTotal').value = total > 0 ? fmtKES(total) : '—';
+    document.getElementById('txTotal').value = total > 0 ? fmtKES(total) : ' - ';
 }
 
 document.getElementById('transactionForm').addEventListener('submit', function(e) {
@@ -931,7 +893,7 @@ document.getElementById('transactionForm').addEventListener('submit', function(e
         qtyChange = qtyInput;
         newQty = (parseFloat(item.qty) || 0) + qtyInput;
     } else {
-        // Sale or Damage — reduce stock
+        // Sale or Damage: reduce stock
         qtyChange = -qtyInput;
         newQty = (parseFloat(item.qty) || 0) - qtyInput;
         if (newQty < 0) {
@@ -969,9 +931,7 @@ document.getElementById('transactionForm').addEventListener('submit', function(e
     refreshAll();
 });
 
-// ============================================================================
 // DELETE CONFIRMATION
-// ============================================================================
 let _pendingDelete = null;
 
 function confirmDeleteItem(id) {
@@ -1021,9 +981,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeItemModal(); closeTransactionModal(); closeDeleteModal(); }
 });
 
-// ============================================================================
 // PDF GENERATION
-// ============================================================================
 function pdfHeader(doc, title, subtitle, isLandscape = true) {
     const w = isLandscape ? 297 : 210;
     doc.setFillColor(31, 41, 55);
@@ -1097,7 +1055,7 @@ function generateInventoryPDF() {
             const status = getStockStatus(i);
             const margin = calcMargin(i.cost, i.sell);
             return [
-                i.sku, i.name, i.category || '—', i.unit || '—',
+                i.sku, i.name, i.category || ' - ', i.unit || ' - ',
                 fmtNum(i.qty), fmtNum(i.minQty),
                 fmtKES(i.cost), fmtKES(i.sell),
                 margin.toFixed(1) + '%',
@@ -1135,10 +1093,10 @@ function generateLowStockPDF() {
         startY: 46,
         head: [['SKU', 'Item Name', 'Category', 'Unit', 'Current Qty', 'Min Level', 'Suggested Restock', 'Supplier', 'Status']],
         body: items.map(i => [
-            i.sku, i.name, i.category || '—', i.unit || '—',
+            i.sku, i.name, i.category || ' - ', i.unit || ' - ',
             fmtNum(i.qty), fmtNum(i.minQty),
             fmtNum(calcSuggestedRestock(i)),
-            i.supplier || '—',
+            i.supplier || ' - ',
             getStockStatus(i) === 'out' ? 'OUT OF STOCK' : 'LOW'
         ]),
         styles: { fontSize: 8, cellPadding: 4 },
@@ -1170,7 +1128,7 @@ function generateTransactionPDF() {
 
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-    const subtitle = from || to ? `${from || '—'} to ${to || '—'}` : 'All Time';
+    const subtitle = from || to ? `${from || ' - '} to ${to || ' - '}` : 'All Time';
     pdfHeader(doc, 'TRANSACTION REPORT', subtitle);
 
     const totalSales = txs.filter(t => t.type === 'Sale').reduce((s, t) => s + (parseFloat(t.totalValue) || 0), 0);
@@ -1192,13 +1150,13 @@ function generateTransactionPDF() {
             const sign = tx.qtyChange > 0 ? '+' : '';
             return [
                 fmtDate(tx.date || tx.createdAt),
-                (item ? item.name : '—'),
+                (item ? item.name : ' - '),
                 tx.type,
                 `${sign}${fmtNum(tx.qtyChange)} ${item ? item.unit : ''}`,
-                tx.unitPrice ? fmtKES(tx.unitPrice) : '—',
-                tx.totalValue ? fmtKES(tx.totalValue) : '—',
+                tx.unitPrice ? fmtKES(tx.unitPrice) : ' - ',
+                tx.totalValue ? fmtKES(tx.totalValue) : ' - ',
                 `${fmtNum(tx.balanceAfter)} ${item ? item.unit : ''}`,
-                tx.ref || '—'
+                tx.ref || ' - '
             ];
         }),
         styles: { fontSize: 8, cellPadding: 4 },
@@ -1268,9 +1226,7 @@ function generateProfitPDF() {
     Toast.success('Profit analysis downloaded!');
 }
 
-// ============================================================================
 // REFRESH ALL
-// ============================================================================
 function refreshAll() {
     if (currentView === 'dashboard') renderDashboard();
     if (currentView === 'inventory') renderInventoryTable();
@@ -1280,9 +1236,7 @@ function refreshAll() {
     if (currentView !== 'dashboard') renderDashboard();
 }
 
-// ============================================================================
 // AUTHENTICATION INIT
-// ============================================================================
 function initAuth() {
     const loginGate = document.getElementById('loginGate');
     const mainApp = document.getElementById('mainApp');
@@ -1376,9 +1330,7 @@ function initAuth() {
     document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
 }
 
-// ============================================================================
 // BOOT
-// ============================================================================
 document.addEventListener('DOMContentLoaded', function() {
     initAuth();
 });

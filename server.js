@@ -13,7 +13,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Require SESSION_SECRET — refuse to start with an insecure default
+// Require SESSION_SECRET: refuse to start with an insecure default
 if (!process.env.SESSION_SECRET) {
     console.error('FATAL: SESSION_SECRET environment variable is not set. Create a .env file with a strong random secret.');
     process.exit(1);
@@ -86,7 +86,7 @@ const downloadLimiter = rateLimit({
 });
 
 // CSRF protection: if the browser sends an Origin header it must match our domain.
-// Same-origin fetch() may omit Origin — that's fine. Cross-origin requests always
+// Same-origin fetch() may omit Origin: that's fine. Cross-origin requests always
 // include Origin, so a mismatch means a third-party site is attempting CSRF.
 const verifyOrigin = (req, res, next) => {
     const origin = req.get('origin');
@@ -132,9 +132,7 @@ app.use(session({
 // Serve static files from public directory
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ============================================================================
 // AUTHENTICATION ENDPOINTS
-// ============================================================================
 
 // Verify password endpoint
 app.post('/api/auth/verify', authLimiter, verifyOrigin, async (req, res) => {
@@ -227,9 +225,7 @@ app.post('/api/auth/logout', verifyOrigin, (req, res) => {
     });
 });
 
-// ============================================================================
 // PROTECTED ROUTES
-// ============================================================================
 
 // Middleware to check authentication
 const requireAuth = (req, res, next) => {
@@ -251,9 +247,7 @@ app.get('/api/documents/company-profile', requireAuth, downloadLimiter, (req, re
     });
 });
 
-// ============================================================================
 // CONTACT FORM ENDPOINT
-// ============================================================================
 
 app.post('/api/contact', rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
@@ -297,18 +291,14 @@ app.post('/api/contact', rateLimit({
     }
 });
 
-// ============================================================================
 // UTILITY ENDPOINTS
-// ============================================================================
 
 // Health check for Render
 app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// ============================================================================
 // FALLBACK ROUTES
-// ============================================================================
 
 // Serve index.html for root
 app.get('/', (req, res) => {
@@ -350,9 +340,7 @@ app.use((err, req, res, next) => {
     res.status(500).json({ error: 'Internal server error' });
 });
 
-// ============================================================================
 // SERVER START
-// ============================================================================
 
 app.listen(PORT, () => {
     console.log(`Pintorex Construction server running on port ${PORT}`);

@@ -1,21 +1,15 @@
-// ============================================================================
 // PINTOREX EMPLOYEE MANAGEMENT SYSTEM
 // Full employee registration, payment tracking, and PDF payslip generation
-// ============================================================================
 
 'use strict';
 
-// ============================================================================
 // STORAGE KEYS (offline fallback)
-// ============================================================================
 const EMP_KEY = 'pintorex_employees';
 const PAY_KEY = 'pintorex_payments';
 const SESSION_KEY = 'pintorex_session';
 const OFFLINE_TOKEN_KEY = 'pintorex_offline_token';
 
-// ============================================================================
 // SUPABASE CLIENT
-// ============================================================================
 const SUPABASE_URL = 'https://qjqgfbwirphnrbnvsbar.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqcWdmYndpcnBobnJibnZzYmFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk3NzQ0MjYsImV4cCI6MjA4NTM1MDQyNn0.WM2V0PlIpQAVzVSva9twFHPTNnrbgRKK-tQ3bPTPk_0';
 let sbClient = null;
@@ -33,7 +27,7 @@ function genUUID() {
     });
 }
 
-// Safe localStorage setter — guards against QuotaExceededError
+// Safe localStorage setter: guards against QuotaExceededError
 function safeSet(key, value) {
     try { localStorage.setItem(key, value); } catch (e) {
         if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
@@ -43,7 +37,7 @@ function safeSet(key, value) {
     }
 }
 
-// Sync queue — retry failed Supabase writes when back online
+// Sync queue: retry failed Supabase writes when back online
 const SyncQueue = {
     KEY: 'pintorex_emp_sync_queue',
     _get() { try { return JSON.parse(localStorage.getItem(this.KEY)) || []; } catch { return []; } },
@@ -73,9 +67,7 @@ const SyncQueue = {
     }
 };
 
-// ============================================================================
 // UTILITY HELPERS
-// ============================================================================
 
 function fmtKES(n) {
     const num = parseFloat(n) || 0;
@@ -83,7 +75,7 @@ function fmtKES(n) {
 }
 
 function fmtDate(str) {
-    if (!str) return '—';
+    if (!str) return ' - ';
     try {
         return new Date(str).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
     } catch { return str; }
@@ -104,9 +96,7 @@ function currentMonthKey() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
-// ============================================================================
 // TOAST
-// ============================================================================
 const Toast = {
     show(msg, type = 'info', duration = 3500) {
         const el = document.getElementById('toast');
@@ -121,9 +111,7 @@ const Toast = {
     info: (m) => Toast.show(m, 'info')
 };
 
-// ============================================================================
 // AUTHENTICATION
-// ============================================================================
 const Auth = {
     isAuthenticated() {
         try {
@@ -156,9 +144,7 @@ const Auth = {
     }
 };
 
-// ============================================================================
 // EMPLOYEE DATA MANAGER (Supabase + localStorage fallback)
-// ============================================================================
 const EmployeeManager = {
     _employees: [],
 
@@ -197,7 +183,7 @@ const EmployeeManager = {
             const { error } = await sbClient.from('employees').insert(this._toDB(emp));
             if (error) throw error;
         } catch (e) {
-            console.warn('Employee add sync failed — queued:', e);
+            console.warn('Employee add sync failed: queued:', e);
             SyncQueue.push('employees', 'insert', this._toDB(emp));
         }
     },
@@ -214,7 +200,7 @@ const EmployeeManager = {
             const { error } = await sbClient.from('employees').update(this._toDB(emp)).eq('id', emp.id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Employee update sync failed — queued:', e);
+            console.warn('Employee update sync failed: queued:', e);
             SyncQueue.push('employees', 'update', this._toDB(emp));
         }
     },
@@ -232,7 +218,7 @@ const EmployeeManager = {
             const { error } = await sbClient.from('employees').delete().eq('id', id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Employee delete sync failed — queued:', e);
+            console.warn('Employee delete sync failed: queued:', e);
             SyncQueue.push('employees', 'delete', id);
         }
     },
@@ -278,9 +264,7 @@ const EmployeeManager = {
     }
 };
 
-// ============================================================================
 // PAYMENT DATA MANAGER (Supabase + localStorage fallback)
-// ============================================================================
 const PaymentManager = {
     _payments: [],
 
@@ -313,20 +297,20 @@ const PaymentManager = {
             const { error } = await sbClient.from('payments').insert(this._toDB(pay));
             if (error) {
                 if (error.code === '23503') {
-                    // FK not yet synced — retry once after delay, then queue
+                    // FK not yet synced: retry once after delay, then queue
                     await new Promise(r => setTimeout(r, 2000));
                     const { error: e2 } = await sbClient.from('payments').insert(this._toDB(pay));
                     if (e2) {
-                        console.warn('Payment add retry failed — queued:', e2);
+                        console.warn('Payment add retry failed: queued:', e2);
                         SyncQueue.push('payments', 'insert', this._toDB(pay));
                     }
                 } else {
-                    console.warn('Payment add sync failed — queued:', error);
+                    console.warn('Payment add sync failed: queued:', error);
                     SyncQueue.push('payments', 'insert', this._toDB(pay));
                 }
             }
         } catch (e) {
-            console.warn('Payment add sync error — queued:', e);
+            console.warn('Payment add sync error: queued:', e);
             SyncQueue.push('payments', 'insert', this._toDB(pay));
         }
     },
@@ -343,7 +327,7 @@ const PaymentManager = {
             const { error } = await sbClient.from('payments').update(this._toDB(pay)).eq('id', pay.id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Payment update sync failed — queued:', e);
+            console.warn('Payment update sync failed: queued:', e);
             SyncQueue.push('payments', 'update', this._toDB(pay));
         }
     },
@@ -359,7 +343,7 @@ const PaymentManager = {
             const { error } = await sbClient.from('payments').delete().eq('id', id);
             if (error) throw error;
         } catch (e) {
-            console.warn('Payment delete sync failed — queued:', e);
+            console.warn('Payment delete sync failed: queued:', e);
             SyncQueue.push('payments', 'delete', id);
         }
     },
@@ -415,9 +399,7 @@ const PaymentManager = {
     }
 };
 
-// ============================================================================
 // DASHBOARD STATS
-// ============================================================================
 function refreshDashboard() {
     const employees = EmployeeManager.getAll();
     const payments = PaymentManager.getAll();
@@ -448,7 +430,7 @@ function renderRecentPayments(payments) {
         const emp = EmployeeManager.getById(p.employeeId);
         const badge = statusBadge(p.status);
         return `<tr>
-            <td class="font-medium">${esc(emp ? emp.name : '—')}</td>
+            <td class="font-medium">${esc(emp ? emp.name : ' - ')}</td>
             <td class="text-gray-500 text-xs">${esc(p.periodLabel || '')}</td>
             <td class="font-semibold">${fmtKES(p.netPay)}</td>
             <td>${badge}</td>
@@ -461,9 +443,7 @@ function statusBadge(status) {
     return `<span class="badge ${map[status] || 'badge-gray'}">${esc(status)}</span>`;
 }
 
-// ============================================================================
 // TABS
-// ============================================================================
 function switchTab(name) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
@@ -477,9 +457,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-// ============================================================================
 // EMPLOYEES TABLE
-// ============================================================================
 function renderEmployeesTable() {
     const search = (document.getElementById('empSearch').value || '').toLowerCase();
     const statusFilter = document.getElementById('empStatusFilter').value;
@@ -508,8 +486,8 @@ function renderEmployeesTable() {
         <tr>
             <td><span class="badge badge-gray font-mono">${esc(e.code)}</span></td>
             <td class="font-medium">${esc(e.name)}</td>
-            <td>${esc(e.role || '—')}</td>
-            <td class="text-gray-500">${esc(e.dept || '—')}</td>
+            <td>${esc(e.role || ' - ')}</td>
+            <td class="text-gray-500">${esc(e.dept || ' - ')}</td>
             <td><span class="badge badge-blue">${esc(e.payPeriod || 'Monthly')}</span></td>
             <td class="font-semibold">${fmtKES(e.basePay)}<span class="text-xs text-gray-400">/${payPeriodShort(e.payPeriod)}</span></td>
             <td><span class="badge ${statusMap[e.status] || 'badge-gray'}">${esc(e.status)}</span></td>
@@ -529,9 +507,7 @@ function payPeriodShort(period) {
     return map[period] || 'period';
 }
 
-// ============================================================================
 // PAYMENTS TABLE
-// ============================================================================
 function renderPaymentsTable() {
     const empFilter = document.getElementById('payEmpFilter').value;
     const statusFilter = document.getElementById('payStatusFilter').value;
@@ -554,14 +530,14 @@ function renderPaymentsTable() {
     tbody.innerHTML = payments.map(p => {
         const emp = EmployeeManager.getById(p.employeeId);
         return `<tr>
-            <td class="font-medium">${esc(emp ? emp.name : '—')}<br><span class="text-xs text-gray-400">${esc(emp ? emp.code : '')}</span></td>
-            <td class="text-xs text-gray-600">${esc(p.periodLabel || '')}<br><span class="text-gray-400">${fmtDate(p.fromDate)} – ${fmtDate(p.toDate)}</span></td>
+            <td class="font-medium">${esc(emp ? emp.name : ' - ')}<br><span class="text-xs text-gray-400">${esc(emp ? emp.code : '')}</span></td>
+            <td class="text-xs text-gray-600">${esc(p.periodLabel || '')}<br><span class="text-gray-400">${fmtDate(p.fromDate)} - ${fmtDate(p.toDate)}</span></td>
             <td>${fmtKES(p.grossPay)}</td>
             <td class="text-red-500">${fmtKES(p.totalDeductions)}</td>
             <td class="font-bold text-orange-600">${fmtKES(p.netPay)}</td>
             <td><span class="badge ${methodBadge[p.method] || 'badge-gray'}">${esc(p.method || 'Cash')}</span></td>
             <td>${statusBadge(p.status)}</td>
-            <td class="text-xs text-gray-500">${p.datePaid ? fmtDate(p.datePaid) : '—'}</td>
+            <td class="text-xs text-gray-500">${p.datePaid ? fmtDate(p.datePaid) : ' - '}</td>
             <td>
                 <div class="flex gap-2 flex-wrap">
                     ${p.status !== 'Paid' ? `<button onclick="quickMarkPaid('${p.id}')" class="btn btn-xs btn-success">Mark Paid</button>` : ''}
@@ -588,9 +564,7 @@ function quickMarkPaid(payId) {
     Toast.success('Payment marked as paid!');
 }
 
-// ============================================================================
 // EMPLOYEE MODAL
-// ============================================================================
 let _editingEmpId = null;
 
 function openEmployeeModal(empId = null) {
@@ -694,9 +668,7 @@ document.getElementById('employeeForm').addEventListener('submit', function(e) {
     refreshAll();
 });
 
-// ============================================================================
 // PAYMENT MODAL
-// ============================================================================
 let _editingPayId = null;
 
 function openPaymentModal(payId = null, presetEmpId = null) {
@@ -836,7 +808,7 @@ function buildPeriodLabel(fromDate, toDate) {
     if (from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear()) {
         return from.toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
     }
-    return `${from.toLocaleDateString('en-KE', { month: 'short', year: 'numeric' })} – ${to.toLocaleDateString('en-KE', { month: 'short', year: 'numeric' })}`;
+    return `${from.toLocaleDateString('en-KE', { month: 'short', year: 'numeric' })} - ${to.toLocaleDateString('en-KE', { month: 'short', year: 'numeric' })}`;
 }
 
 document.getElementById('paymentForm').addEventListener('submit', function(e) {
@@ -895,18 +867,14 @@ document.getElementById('paymentForm').addEventListener('submit', function(e) {
     refreshAll();
 });
 
-// ============================================================================
 // VIEW EMPLOYEE PAYMENTS (quick switch to payments tab filtered)
-// ============================================================================
 function viewEmployeePayments(empId) {
     switchTab('payments');
     document.getElementById('payEmpFilter').value = empId;
     renderPaymentsTable();
 }
 
-// ============================================================================
 // DELETE CONFIRMATION
-// ============================================================================
 let _pendingDelete = null;
 
 function confirmDeleteEmployee(id) {
@@ -959,9 +927,7 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// ============================================================================
 // POPULATE EMPLOYEE DROPDOWNS
-// ============================================================================
 function populateEmployeeDropdown(selectId) {
     const select = document.getElementById(selectId);
     const current = select.value;
@@ -983,9 +949,7 @@ function populateAllEmployeeDropdowns() {
     });
 }
 
-// ============================================================================
 // REPORTS TAB
-// ============================================================================
 function renderReportsTab() {
     populateAllEmployeeDropdowns();
     const year = new Date().getFullYear();
@@ -1032,9 +996,7 @@ function renderMonthlySummary() {
     }).join('');
 }
 
-// ============================================================================
-// PDF GENERATION — PAY SLIP
-// ============================================================================
+// PDF GENERATION: PAY SLIP
 function generatePaySlip(payId) {
     const pay = PaymentManager.getById(payId);
     if (!pay) { Toast.error('Payment not found.'); return; }
@@ -1100,7 +1062,7 @@ function generatePaySlip(payId) {
     doc.setFont('helvetica', 'bold');
     doc.text('Pay Period:', 130, 52);
     doc.setFont('helvetica', 'normal');
-    doc.text(pay.periodLabel || `${fmtDate(pay.fromDate)} – ${fmtDate(pay.toDate)}`, 130, 59);
+    doc.text(pay.periodLabel || `${fmtDate(pay.fromDate)} - ${fmtDate(pay.toDate)}`, 130, 59);
     doc.text(`Pay Type: ${emp.payPeriod || 'Monthly'}`, 130, 66);
     doc.text(`Payment Method: ${pay.method || 'Cash'}`, 130, 72);
 
@@ -1186,9 +1148,7 @@ function generatePaySlip(payId) {
     Toast.success('Pay slip downloaded!');
 }
 
-// ============================================================================
-// PDF — EMPLOYEE LIST REPORT
-// ============================================================================
+// PDF: EMPLOYEE LIST REPORT
 function generateEmployeeReportPDF() {
     const statusFilter = document.getElementById('reportEmpStatus').value;
     let employees = EmployeeManager.getAll();
@@ -1205,7 +1165,7 @@ function generateEmployeeReportPDF() {
         startY: 48,
         head: [['ID', 'Full Name', 'Role', 'Department', 'Phone', 'Pay Period', 'Base Pay', 'Status', 'Start Date']],
         body: employees.map(e => [
-            e.code, e.name, e.role || '—', e.dept || '—', e.phone || '—',
+            e.code, e.name, e.role || ' - ', e.dept || ' - ', e.phone || ' - ',
             e.payPeriod || 'Monthly', fmtKES(e.basePay), e.status, fmtDate(e.startDate)
         ]),
         styles: { fontSize: 8, cellPadding: 4 },
@@ -1220,9 +1180,7 @@ function generateEmployeeReportPDF() {
     Toast.success('Employee report downloaded!');
 }
 
-// ============================================================================
-// PDF — PAYMENT HISTORY REPORT
-// ============================================================================
+// PDF: PAYMENT HISTORY REPORT
 function generatePaymentReportPDF() {
     const empId = document.getElementById('reportPayEmp').value;
     const fromMonth = document.getElementById('reportFrom').value;
@@ -1258,14 +1216,14 @@ function generatePaymentReportPDF() {
         body: payments.map(p => {
             const e = EmployeeManager.getById(p.employeeId);
             return [
-                e ? `${e.name}\n${e.code}` : '—',
+                e ? `${e.name}\n${e.code}` : ' - ',
                 p.periodLabel || '',
                 fmtKES(p.grossPay),
                 fmtKES(p.totalDeductions),
                 fmtKES(p.netPay),
                 p.method || 'Cash',
                 p.status,
-                p.datePaid ? fmtDate(p.datePaid) : '—'
+                p.datePaid ? fmtDate(p.datePaid) : ' - '
             ];
         }),
         foot: [['', 'TOTALS', fmtKES(totalGross), fmtKES(totalDed), fmtKES(totalNet), '', '', '']],
@@ -1316,9 +1274,7 @@ function pdfFooter(doc) {
     }
 }
 
-// ============================================================================
 // REFRESH ALL UI
-// ============================================================================
 function refreshAll() {
     refreshDashboard();
     renderEmployeesTable();
@@ -1326,9 +1282,7 @@ function refreshAll() {
     populateAllEmployeeDropdowns();
 }
 
-// ============================================================================
 // AUTHENTICATION INIT
-// ============================================================================
 function initAuth() {
     const loginGate = document.getElementById('loginGate');
     const mainApp = document.getElementById('mainApp');
@@ -1421,9 +1375,7 @@ function initAuth() {
     document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
 }
 
-// ============================================================================
 // BOOT
-// ============================================================================
 document.addEventListener('DOMContentLoaded', function() {
     initAuth();
 });
