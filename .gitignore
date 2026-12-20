@@ -1,46 +1,9 @@
-# Dependencies
 node_modules/
-package-lock.json
-
-# Environment variables
 .env
 .env.*
-!.env.example
-
-# Logs
-logs/
 *.log
-npm-debug.log*
-
-# Build output
 dist/
 build/
 coverage/
-
-# IDE and editor files
-.vscode/
-.idea/
-*.swp
-*.swo
-*.swn
-*~
-
-# OS files
-.DS_Store
-.DS_Store?
-._*
-Thumbs.db
-ehthumbs.db
-
-# Local static uploads
 public/docs/
-
-# Temporary files
-tmp/
-temp/
-*.tmp
-*.temp
-
-# Cache
-.cache/
-.npm/
+.DS_Store
